@@ -1,0 +1,404 @@
+\documentclass[11pt,a4paper]{article}
+
+% Encodage et langue
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+
+% Mise en page et typographie
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{setspace}
+\onehalfspacing
+
+% Mathématiques, tableaux et figures
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{listings}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!70!black,
+    citecolor=blue!70!black,
+    urlcolor=blue!70!black
+}
+
+% Style pour le code Python en annexe
+\definecolor{codebg}{rgb}{0.96,0.96,0.97}
+\definecolor{codegreen}{rgb}{0.15,0.5,0.2}
+\definecolor{codegray}{rgb}{0.45,0.45,0.45}
+\definecolor{codepurple}{rgb}{0.55,0.1,0.55}
+
+\lstdefinestyle{pythonstyle}{
+    backgroundcolor=\color{codebg},
+    commentstyle=\color{codegreen}\itshape,
+    keywordstyle=\color{blue!80!black}\bfseries,
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=6pt,
+    showstringspaces=false,
+    tabsize=4,
+    language=Python
+}
+
+\begin{document}
+
+% --- PAGE DE GARDE ---
+\begin{titlepage}
+    \centering
+
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[height=1.8cm]{logoparis.png}
+    \end{minipage}
+
+    \vspace{1.2cm}
+
+    % --- Contexte académique ---
+    {\large \textsc{Université Paris Cité}} \\[0.2cm]
+    {\normalsize Master 2 Informatique --- Parcours Vision et Intelligence Machine (VMI)} \\[0.2cm]
+    {\small Unité d'Enseignement : \textbf{Méthodologie et Imageries Thématiques (IFLCE075)}} \\[0.8cm]
+
+    {\Large \textbf{RAPPORT DE TRAVAUX PRATIQUES}} \\[0.6cm]
+
+    % --- Titre principal encadré par deux filets ---
+    \rule{\linewidth}{0.8pt} \\[0.5cm]
+    {\LARGE \textbf{Impact of Underwater Image Degradations on Image Classification}} \\[0.4cm]
+    {\large Évaluation Expérimentale de la Robustesse d'un Modèle ResNet18 Fine-Tuné sur \textit{Fish4Knowledge} face à l'Atténuation Chromatique, au Voile Turbide, au Flou Gaussien et au Bruit Capteur} \\[0.3cm]
+    \rule{\linewidth}{0.8pt}
+
+    \vfill
+
+    % --- Auteur et Encadrement ---
+    \begin{minipage}{0.46\textwidth}
+        \begin{flushleft}
+            \textbf{Réalisé par :} \\[0.15cm]
+            Fallou \textsc{DIOUF}
+        \end{flushleft}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.50\textwidth}
+        \begin{flushright}
+            \textbf{Supervisé par :} \\[0.15cm]
+            Pr Ayoub \textsc{KARINE} \\
+            {\small Maître de conférences — Associate Professor \\
+            IUT de Paris - Rives de Seine (Computer Science Dept.) \\
+            LIPADE (URP 2517) / Équipe SIP}
+        \end{flushright}
+    \end{minipage}
+
+    \vfill
+
+    % --- Pied de page (Dépôt GitHub + Date) ---
+    {\small \textbf{Dépôt GitHub :} \href{https://github.com/Fallou-Diouf/underwater-image-classification}{\underline{underwater-image-classification}}} \\[0.2cm]
+    {\small \textbf{Date de remise :} Décembre 2026}
+
+\end{titlepage}
+
+% --- RÉSUMÉ ET TABLE DES MATIÈRES ---
+\begin{abstract}
+La reconnaissance automatique d'espèces marines en milieu naturel constitue un enjeu central pour l'écologie marine et la robotique sous-marine. Toutefois, les systèmes de vision sous-marine subissent d'importantes dégradations optiques et capteur (absorption sélective des longueurs d'onde, diffusion turbide, flou optique et bruit électronique à faible luminosité). Dans cette étude expérimentale, nous évaluons la robustesse d'un réseau convolutif \textbf{ResNet18} pré-entraîné sur ImageNet et fine-tuné sur un sous-ensemble équilibré de $1\,500$ images issues des cinq espèces les plus abondantes du dataset \textit{Fish4Knowledge}. Après avoir garanti l'absence totale de fuite de données temporelles par regroupement des trajectoires vidéo (\texttt{StratifiedGroupKFold}), le modèle de référence atteint une exactitude (\textit{test accuracy}) de \textbf{$99{,}11\,\%$} ($223/225$) sur le jeu de test non dégradé. Nous soumettons ensuite ces mêmes images de test à quatre modèles de dégradations sous-marines sur cinq niveaux de sévérité ($20$ configurations expérimentales sans réentraînement). Nos résultats mettent en évidence une hiérarchie nette de vulnérabilité : le bruit gaussien additif s'avère le plus destructeur (chute à \textbf{$20{,}44\,\%$} à $\sigma=0{,}20$, soit le niveau du hasard), suivi par l'atténuation chromatique (\textbf{$35{,}11\,\%$} à $d=8$) et le voile turbide (\textbf{$36{,}00\,\%$} à $d=8$), tandis que le modèle demeure remarquablement invariant au flou gaussien (\textbf{$96{,}89\,\%$} à $\sigma=5$). L'analyse par espèce révèle en outre un phénomène d'effondrement des prédictions vers une classe attractrice (\texttt{fish\_01}) accompagné d'une sur-confiance softmax prononcée sous décalage de domaine.
+\end{abstract}
+\newpage
+\tableofcontents
+\newpage
+
+% ==============================================================================
+\section{Introduction et problématique}
+% ==============================================================================
+
+L'utilisation du \textit{Deep Learning} pour observer la biodiversité marine (caméras sous-marines, robots autonomes) demande des modèles capables de fonctionner dans des environnements très changeants. Contrairement aux images prises à l'air libre, les images sous-marines sont fortement dégradées par l'eau, qui absorbe certaines couleurs, diffuse la lumière et réduit la netteté.
+
+En pratique, les réseaux de neurones convolutifs (CNN) obtiennent de très bons résultats sur des images de test similaires à celles utilisées pendant l'entraînement. En revanche, leurs performances peuvent chuter fortement dès que la qualité des images se dégrade au moment du test (changement de distribution ou \textit{covariate shift}).
+
+\paragraph{Problématique.} L'objectif de ce TP est d'étudier concrètement :
+\begin{quote}
+\textit{Dans quelle mesure quatre dégradations typiques des images sous-marines (atténuation des couleurs, voile turbide, flou gaussien et bruit capteur) font-elles baisser les performances d'un classifieur ResNet18 entraîné sur des images sous-marines ?}
+\end{quote}
+
+% ==============================================================================
+\section{Contexte scientifique et physique de l'imagerie sous-marine}
+% ==============================================================================
+
+En milieu sous-marin, la qualité des images est dégradée par les propriétés optiques de l'eau et les limites des capteurs. Selon le modèle de \textbf{Jaffe--McGlamery}, la lumière captée par la caméra provient de trois phénomènes principaux : la lumière réfléchie directement par l'objet, la lumière déviée à faible angle vers l'avant, et la lumière ambiante diffusée par les particules en suspension.
+
+Dans ce TP, nous étudions quatre dégradations typiques :
+
+\begin{enumerate}
+    \item \textbf{L'atténuation des couleurs (loi de Beer--Lambert) :} L'eau absorbe la lumière de manière exponentielle selon la distance $d$ et la longueur d'onde. Le rouge est absorbé beaucoup plus vite que le vert et le bleu, ce qui donne aux images sous-marines une dominante bleu-vert de plus en plus marquée avec la profondeur.
+    \item \textbf{Le voile turbide (\textit{Haze}) :} Les particules en suspension (sédiments, plancton) diffusent la lumière ambiante $B_c$ vers la caméra. Cela ajoute un voile uniforme selon la formule $I'(x, c) = I(x, c)t(x) + B_c(1 - t(x))$, ce qui réduit fortement le contraste de l'image.
+    \item \textbf{Le flou optique (\textit{Gaussian Blur}) :} La diffusion de la lumière et les mouvements du poisson ou de la caméra lissent les contours de l'image, comme un filtre passe-bas gaussien.
+    \item \textbf{Le bruit du capteur (\textit{Gaussian Noise}) :} Comme il y a peu de lumière sous l'eau, la caméra doit augmenter son gain électronique, ce qui génère un bruit aléatoire sur tous les pixels.
+\end{enumerate}
+
+% ==============================================================================
+\section{Dataset Fish4Knowledge et analyse exploratoire}
+% ==============================================================================
+
+\subsection{Présentation et audit d'intégrité}
+Le dataset \textbf{Fish4Knowledge} regroupe des imagettes de poissons extraites automatiquement par détection et suivi multi-objets (\textit{tracking}) à partir de vidéos sous-marines enregistrées dans les récifs coralliens de Taïwan. Conformément au cahier des charges, nous avons téléchargé uniquement les cinq archives correspondant aux espèces les plus représentées (\texttt{fish\_01.tar} à \texttt{fish\_05.tar}), sans les masques de segmentation.
+
+L'audit automatisé des $24\,971$ fichiers extraits confirme que \textbf{$100\,\%$ des images sont valides et codées en RGB} ($0$ fichier corrompu). Le tableau \ref{tab:raw_stats} synthétise les statistiques structurelles observées avant échantillonnage.
+
+\begin{table}[H]
+\centering
+\setlength{\tabcolsep}{3.5pt}
+\caption{Statistiques descriptives des cinq classes brutes retenues dans \textit{Fish4Knowledge}.}
+\label{tab:raw_stats}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Classe} & \textbf{Espèce (F4K)} & \textbf{Images} & \textbf{Tracks} & \textbf{Largeur (px)} & \textbf{Hauteur (px)} & \textbf{Ratio $W/H$} \\
+\midrule
+\texttt{fish\_01} & \textit{Dascyllus reticulatus} & 12\,112 & 4\,240 & $106{,}60 \pm 39{,}40$ & $98{,}83 \pm 34{,}00$ & $1{,}08$ \\
+\texttt{fish\_02} & \textit{Plectroglyphidodon dickii} & 2\,683 & 1\,225 & $94{,}91 \pm 24{,}49$ & $86{,}76 \pm 21{,}30$ & $1{,}10$ \\
+\texttt{fish\_03} & \textit{Chromis chrysura} & 3\,593 & 1\,175 & $100{,}73 \pm 29{,}74$ & $92{,}45 \pm 24{,}13$ & $1{,}09$ \\
+\texttt{fish\_04} & \textit{Amphiprion clarkii} & 4\,049 & 1\,021 & $104{,}58 \pm 29{,}59$ & $95{,}39 \pm 24{,}63$ & $1{,}10$ \\
+\texttt{fish\_05} & \textit{Chaetodon lunulatus} & 2\,534 & 536 & $93{,}86 \pm 22{,}74$ & $96{,}16 \pm 23{,}45$ & $0{,}98$ \\
+\midrule
+\textbf{Total} & \textbf{5 espèces} & \textbf{24\,971} & \textbf{8\,197} & --- & --- & --- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Enseignements clés de l'exploration}
+Trois observations méthodologiques majeures ressortent de cette exploration :
+\begin{enumerate}
+    \item \textbf{Déséquilibre initial :} \texttt{fish\_01} ($12\,112$ images) est $4{,}78$ fois plus fréquente que \texttt{fish\_05} ($2\,534$ images). La sélection aléatoire reproductible (\texttt{seed=42}) de \textbf{$300$ images par classe} ($1\,500$ images au total) élimine tout biais de classe \textit{a priori}.
+    \item \textbf{Sur-échantillonnage spatial (\textit{upsampling}) :} Les boîtes englobantes natives ont une taille moyenne d'environ $100 \times 95\text{ px}$ (avec un minimum à $30 \times 38\text{ px}$). Leur redimensionnement en $224 \times 224\text{ px}$ applique un agrandissement linéaire moyen de $\times 2{,}2$, introduisant un lissage naturel des très hautes fréquences avant même l'apprentissage.
+    \item \textbf{Corrélation temporelle (\texttt{track\_id}) :} Les noms des fichiers (tels que \texttt{fish\_000015280001\_\-01521.png}) encodent l'identifiant de trajectoire vidéo. Sur \texttt{fish\_05}, les $2\,534$ images proviennent de seulement $536$ trajectoires distinctes (soit $4{,}73$ frames/trajectoire en moyenne).
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{../results/figures/01_raw_samples_grid.png}
+\caption{Échantillons bruts des cinq espèces sélectionnées de \textit{Fish4Knowledge} avec leurs résolutions natives.}
+\label{fig:raw_samples}
+\end{figure}
+
+% ==============================================================================
+\section{Méthodologie expérimentale et prévention du Data Leakage}
+% ==============================================================================
+
+\subsection{Partitionnement stratifié par groupes (\texttt{StratifiedGroupKFold})}
+Dans notre sous-ensemble équilibré de $1\,500$ images, l'analyse des métadonnées révèle $1\,175$ identifiants \texttt{track\_id} uniques, dont \textbf{$196$ trajectoires apparaissent plusieurs fois}. Un découpage aléatoire naïf par image placerait des frames quasi identiques d'un même poisson dans les ensembles d'entraînement et de test, provoquant une fuite de données (\textit{data leakage}).
+
+Nous adoptons une partition en \textbf{$70\,\%$ Train / $15\,\%$ Validation / $15\,\%$ Test} réalisée en deux étapes via \texttt{StratifiedGroupKFold} avec regroupement strict sur \texttt{track\_id}. Nous vérifions formellement que :
+\[
+\mathcal{T}_{\text{train}} \cap \mathcal{T}_{\text{val}} = \emptyset, \quad
+\mathcal{T}_{\text{train}} \cap \mathcal{T}_{\text{test}} = \emptyset, \quad
+\mathcal{T}_{\text{val}} \cap \mathcal{T}_{\text{test}} = \emptyset.
+\]
+Chaque classe comporte exactement \textbf{$210$ images en Train, $45$ en Validation et $45$ en Test} ($1\,050 / 225 / 225$ images au total).
+
+\subsection{Prétraitement et séparation de l'espace physique \texorpdfstring{$[0, 1]$}{[0, 1]}}
+Toutes les images sont redimensionnées en $224 \times 224\text{ px}$ par interpolation bilinéaire et converties en tenseurs flottants dans $[0, 1]$. Sur l'ensemble d'entraînement uniquement, un retournement horizontal aléatoire (\texttt{RandomHorizontalFlip}, $p=0{,}5$) est appliqué. Aucune augmentation photométrique (\textit{ColorJitter}) n'est utilisée afin de ne pas biaiser la sensibilité chromatique intrinsèque du classifieur. Enfin, la normalisation ImageNet ($\mu = (0{,}485, 0{,}456, 0{,}406)$, $\sigma = (0{,}229, 0{,}224, 0{,}225)$) est appliquée \textit{après} l'éventuelle injection des dégradations physiques.
+
+% ==============================================================================
+\section{Architecture ResNet18 et entraînement du modèle baseline}
+% ==============================================================================
+
+\subsection{Architecture résiduelle et adaptation}
+Nous utilisons l'architecture \textbf{ResNet18} pré-entraînée sur ImageNet-1K ($\approx 11{,}17\text{ M}$ paramètres). Chaque bloc résiduel (\texttt{BasicBlock}) apprend une fonction résiduelle $\mathcal{F}(x) = \mathcal{H}(x) - x$ via deux convolutions $3 \times 3$ (avec Batch Normalization et ReLU) court-circuitées par une connexion identité $x$, garantissant une propagation directe du gradient sans évanouissement. La tête de classification d'origine (\texttt{Linear(512 -> 1000)}) est remplacée par une couche linéaire \texttt{Linear(512 -> 5)} adaptée à nos cinq espèces.
+
+\subsection{Hyperparamètres et dynamique de convergence}
+L'entraînement est mené sur $20$ époques avec une taille de batch de $32$, la fonction de perte \texttt{CrossEntropyLoss}, l'optimiseur \texttt{AdamW} ($\text{lr} = 10^{-4}$, $\text{weight\_decay} = 10^{-4}$) et un ordonnanceur \texttt{ReduceLROnPlateau} (facteur $0{,}5$, patience $3$). Le meilleur modèle est sélectionné selon l'exactitude de validation : il est atteint dès l'\textbf{époque 4} avec \textbf{$100{,}00\,\%$ de validation accuracy} ($\text{val\_loss} = 0{,}0208$), comme l'illustre la figure \ref{fig:training_curves}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\linewidth]{../results/figures/03_training_curves.png}
+\caption{Évolution de la Cross-Entropy Loss et de l'Accuracy (Train vs Validation) sur 20 époques.}
+\label{fig:training_curves}
+\end{figure}
+
+\subsection{Performance de référence sur le jeu de test propre}
+Évalué sur les $225$ images inédites du jeu de test non dégradé, le modèle baseline obtient une \textbf{Test Accuracy de $99{,}11\,\%$ ($223/225$)}, un \textbf{Macro F1-score de $99{,}11\,\%$} et une \textbf{confiance softmax moyenne de $99{,}07\,\%$}. Comme le montre la matrice de confusion (figure \ref{fig:baseline_cm}), les quatre classes \texttt{fish\_01}, \texttt{fish\_02}, \texttt{fish\_04} et \texttt{fish\_05} atteignent $100\,\%$ de rappel ($45/45$), les deux seules erreurs correspondant à deux individus de \texttt{fish\_03} classés en \texttt{fish\_02}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.52\linewidth]{../results/figures/04_baseline_confusion_matrix.png}
+\caption{Matrice de confusion du modèle ResNet18 baseline sur le jeu de test non dégradé ($N=225$).}
+\label{fig:baseline_cm}
+\end{figure}
+
+% ==============================================================================
+\section{Modélisation mathématique des quatre dégradations}
+% ==============================================================================
+
+Les quatre dégradations sont appliquées exclusivement au moment du test dans l'espace linéaire RGB $[0, 1]$ avec écrêtage final $\text{clip}(\cdot, 0, 1)$ :
+
+\begin{enumerate}
+    \item \textbf{Atténuation chromatique (\textit{Color Attenuation}) :}
+    \begin{equation}
+        I'(x, c) = I(x, c) \cdot \exp(-\beta_c \cdot d), \quad \beta = (0{,}6,\; 0{,}2,\; 0{,}05), \quad d \in \{1, 2, 4, 6, 8\}.
+    \end{equation}
+    À $d=8$, le facteur multiplicatif vaut $(0{,}008,\; 0{,}202,\; 0{,}670)$ : $99{,}2\,\%$ du canal rouge est supprimé.
+
+    \item \textbf{Voile turbide (\textit{Haze}) :}
+    \begin{equation}
+        I'(x, c) = I(x, c) \cdot t + B_c \cdot (1 - t), \quad t = \exp(-0{,}3 \cdot d), \quad B = (0{,}1,\; 0{,}5,\; 0{,}6), \quad d \in \{1, 2, 4, 6, 8\}.
+    \end{equation}
+    À $d=8$, $t = 0{,}091$ : plus de $90\,\%$ du signal d'origine est remplacé par la lumière ambiante bleu-vert $B$.
+
+    \item \textbf{Flou gaussien (\textit{Gaussian Blur}) :}
+    \begin{equation}
+        I' = I * G_\sigma, \quad \sigma \in \{1, 2, 3, 4, 5\}\text{ pixels},
+    \end{equation}
+    implémenté via \texttt{cv2.GaussianBlur} avec \texttt{ksize=(0, 0)} (calcul automatique de la taille impaire optimale $2\lceil 4\sigma \rceil + 1$ sans troncature du noyau).
+
+    \item \textbf{Bruit gaussien additif (\textit{Gaussian Noise}) :}
+    \begin{gather}
+        I'(x, c) = \text{clip}\big(I(x, c) + \eta(x, c),\; 0,\; 1\big), \nonumber \\
+        \text{avec } \eta(x, c) \sim \mathcal{N}(0, \sigma^2) \quad \text{et} \quad \sigma \in \{0{,}02,\; 0{,}05,\; 0{,}10,\; 0{,}15,\; 0{,}20\}.
+    \end{gather}
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{../results/figures/06_degradations_examples.png}
+\caption{Effet visuel progressif des quatre dégradations sous-marines sur les cinq niveaux de sévérité (échantillon de test \#10, \texttt{fish\_01}).}
+\label{fig:deg_examples}
+\end{figure}
+
+% ==============================================================================
+\section{Résultats expérimentaux sur les 20 configurations}
+% ==============================================================================
+
+Pour chaque configuration $k \in \{1, \dots, 20\}$, nous mesurons l'exactitude $\text{Acc}_{\text{deg}}$, le Macro F1-score, la confiance softmax moyenne, ainsi que la \textbf{diminution absolue} $\Delta_{\text{abs}} = \text{Acc}_{\text{base}} - \text{Acc}_{\text{deg}}$ (en points de pourcentage, pp) et la \textbf{diminution relative} $\Delta_{\text{rel}} = \frac{\Delta_{\text{abs}}}{\text{Acc}_{\text{base}}} \times 100$ (en $\%$).
+
+\begin{table}[H]
+\centering
+\setlength{\tabcolsep}{4pt}
+\caption{Synthèse des résultats expérimentaux sur les 20 configurations de dégradation (Baseline : $\text{Acc} = 99{,}11\,\%$, $\text{Macro F1} = 99{,}11\,\%$).}
+\label{tab:results_20}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Dégradation} & \textbf{Niveau (Paramètre)} & \textbf{Accuracy (\%)} & \textbf{$\Delta_{\text{abs}}$ (pp)} & \textbf{$\Delta_{\text{rel}}$ (\%)} & \textbf{Macro F1 (\%)} & \textbf{Confiance (\%)} \\
+\midrule
+\multirow{5}{*}{\textbf{Color Attenuation}}
+ & Niv. 1 ($d = 1$) & 99,11 & $+0{,}00$ & $0{,}00$ & 99,11 & 97,61 \\
+ & Niv. 2 ($d = 2$) & 90,22 & $+8{,}89$ & $8{,}97$ & 90,49 & 90,98 \\
+ & Niv. 3 ($d = 4$) & 53,78 & $+45{,}33$ & $45{,}74$ & 51,27 & 81,94 \\
+ & Niv. 4 ($d = 6$) & 36,00 & $+63{,}11$ & $63{,}68$ & 29,30 & 82,03 \\
+ & Niv. 5 ($d = 8$) & 35,11 & $+64{,}00$ & $64{,}57$ & 27,54 & 80,94 \\
+\midrule
+\multirow{5}{*}{\textbf{Haze}}
+ & Niv. 1 ($d = 1$) & 99,56 & $-0{,}44$ & $-0{,}45$ & 99,56 & 98,48 \\
+ & Niv. 2 ($d = 2$) & 99,56 & $-0{,}44$ & $-0{,}45$ & 99,56 & 96,71 \\
+ & Niv. 3 ($d = 4$) & 89,33 & $+9{,}78$ & $9{,}87$ & 89,67 & 83,65 \\
+ & Niv. 4 ($d = 6$) & 50,67 & $+48{,}44$ & $48{,}88$ & 50,68 & 68,80 \\
+ & Niv. 5 ($d = 8$) & 36,00 & $+63{,}11$ & $63{,}68$ & 24,81 & 65,51 \\
+\midrule
+\multirow{5}{*}{\textbf{Gaussian Blur}}
+ & Niv. 1 ($\sigma = 1$) & 99,11 & $+0{,}00$ & $0{,}00$ & 99,11 & 99,02 \\
+ & Niv. 2 ($\sigma = 2$) & 98,67 & $+0{,}44$ & $0{,}45$ & 98,66 & 98,53 \\
+ & Niv. 3 ($\sigma = 3$) & 98,67 & $+0{,}44$ & $0{,}45$ & 98,66 & 97,32 \\
+ & Niv. 4 ($\sigma = 4$) & 98,67 & $+0{,}44$ & $0{,}45$ & 98,66 & 94,17 \\
+ & Niv. 5 ($\sigma = 5$) & 96,89 & $+2{,}22$ & $2{,}24$ & 96,91 & 87,96 \\
+\midrule
+\multirow{5}{*}{\textbf{Gaussian Noise}}
+ & Niv. 1 ($\sigma = 0{,}02$) & 88,00 & $+11{,}11$ & $11{,}21$ & 88,41 & 91,03 \\
+ & Niv. 2 ($\sigma = 0{,}05$) & 57,78 & $+41{,}33$ & $41{,}70$ & 59,14 & 86,26 \\
+ & Niv. 3 ($\sigma = 0{,}10$) & 31,11 & $+68{,}00$ & $68{,}61$ & 24,51 & 87,48 \\
+ & Niv. 4 ($\sigma = 0{,}15$) & 21,78 & $+77{,}33$ & $78{,}03$ & 10,03 & 89,11 \\
+ & Niv. 5 ($\sigma = 0{,}20$) & 20,44 & $+78{,}67$ & $79{,}37$ & 7,56 & 89,49 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{../results/figures/06_robustness_curves.png}
+\caption{Évolution de la Test Accuracy et du Macro F1-score en fonction du niveau de sévérité pour les quatre dégradations.}
+\label{fig:robustness_curves}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\linewidth]{../results/figures/06_confusion_matrices_severe.png}
+\caption{Matrices de confusion au niveau de sévérité maximal (Niveau 5) pour chacune des quatre dégradations.}
+\label{fig:severe_cms}
+\end{figure}
+
+% ==============================================================================
+\section{Analyse et interprétation des résultats}
+% ==============================================================================
+
+\subsection{Impact global selon le type de dégradation}
+Les courbes de la figure \ref{fig:robustness_curves} montrent un classement très clair entre les quatre dégradations, de la plus destructrice à la moins gênante :
+\begin{equation}
+\text{Gaussian Noise} \gg \text{Color Attenuation} > \text{Haze} \gg \text{Gaussian Blur}.
+\end{equation}
+
+\begin{itemize}
+    \item \textbf{Forte sensibilité au bruit (\textit{Gaussian Noise}) :} Dès le premier niveau ($\sigma = 0{,}02$), l'accuracy perd $11{,}11\text{ pp}$. À $\sigma = 0{,}20$, elle tombe à $20{,}44\,\%$ (Macro F1 $= 7{,}56\,\%$), ce qui correspond à une prédiction au hasard sur $5$ classes ($20\,\%$). Cela s'explique par le fonctionnement des CNN : les premières couches convolutives ($7 \times 7$ et $3 \times 3$) sont très sensibles aux détails fins (hautes fréquences). Le bruit aléatoire crée de faux contours partout sur l'image et perturbe l'extraction des caractéristiques dès l'entrée du réseau.
+    \item \textbf{Très bonne résistance au flou (\textit{Gaussian Blur}) :} À l'inverse, ResNet18 garde $98{,}67\,\%$ d'accuracy jusqu'à $\sigma = 4$, et reste à $96{,}89\,\%$ même au flou maximal $\sigma = 5$ ($-2{,}22\text{ pp}$ seulement). Ce comportement est cohérent avec les images d'origine de \textit{Fish4Knowledge} : elles sont petites ($\approx 100 \times 95\text{ px}$) et ont déjà été agrandies en $224 \times 224\text{ px}$. Comme les détails très fins étaient déjà lissés à la base, le modèle a appris à reconnaître les poissons grâce à leur silhouette générale et leurs grandes bandes de couleur, qui restent visibles malgré le flou.
+\end{itemize}
+
+\subsection{Comparaison entre \textit{Color Attenuation} et \textit{Haze}}
+L'atténuation des couleurs fait chuter les performances plus tôt ($53{,}78\,\%$ à $d=4$) que le voile turbide ($89{,}33\,\%$ à $d=4$). Deux raisons l'expliquent :
+\begin{enumerate}
+    \item Dans \textit{Color Attenuation}, le canal rouge diminue selon $\exp(-0{,}6 d)$, soit \textbf{deux fois plus vite} que la transmission globale $\exp(-0{,}3 d)$ du modèle \textit{Haze}.
+    \item Le voile turbide réduit l'intensité de manière \textbf{identique sur les trois canaux RGB}. Tant que le signal reste suffisant ($d \le 4$, $t \ge 0{,}30$), les contrastes entre les zones claires et sombres du poisson sont conservés, ce qui permet aux couches de \textit{Batch Normalization} de maintenir de bonnes prédictions. À partir de $d \ge 6$, le voile bleu-vert $B$ écrase trop le contraste et l'accuracy s'effondre.
+\end{enumerate}
+
+\subsection{Sensibilité par espèce et biais vers la classe \texttt{fish\_01}}
+L'étude des résultats par classe (tableau \ref{tab:per_class}) met en évidence deux points intéressants :
+\begin{itemize}
+    \item \textbf{Sensibilité de \texttt{fish\_04} à la perte du rouge :} Sous atténuation chromatique à $d=4$, le rappel de \texttt{fish\_04} (\textit{Amphiprion clarkii}, poisson-clown aux bandes orangées) passe brutalement de $100\,\%$ à \textbf{$4{,}44\,\%$} (puis $0\,\%$ à $d \ge 6$), alors que \texttt{fish\_03} garde $86{,}67\,\%$ de rappel. Comme $\beta_R = 0{,}6$ supprime presque tout le canal rouge, le modèle perd l'indice visuel principal permettant d'identifier cette espèce.
+    \item \textbf{Repli vers une classe par défaut (\texttt{fish\_01}) :} Sur les $20$ tests effectués, le rappel de \texttt{fish\_01} reste toujours à \textbf{$100{,}00\,\%$} ($45/45$), alors que sa précision chute fortement (F1 $= 0{,}3346$ pour $\sigma=0{,}20$). Quand l'image est trop dégradée pour que le réseau reconnaisse des motifs utiles, ses prédictions basculent systématiquement vers la classe \texttt{fish\_01}. De plus, la confiance moyenne des prédictions reste élevée ($89{,}49\,\%$ pour $\sigma=0{,}20$), ce qui montre que le modèle reste très sûr de lui même lorsqu'il se trompe.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Évolution du rappel (\textit{Recall}) par espèce aux niveaux intermédiaire (Niv. 3) et extrême (Niv. 5).}
+\label{tab:per_class}
+\small
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Dégradation} & \textbf{Niveau} & \texttt{fish\_01} & \texttt{fish\_02} & \texttt{fish\_03} & \texttt{fish\_04} & \texttt{fish\_05} \\
+\midrule
+\textbf{Baseline (Propre)} & --- & 1,0000 & 1,0000 & 0,9556 & 1,0000 & 1,0000 \\
+\midrule
+\textbf{Color Attenuation} & Niv. 3 ($d=4$) & 1,0000 & 0,3556 & 0,8667 & 0,0444 & 0,4222 \\
+\textbf{Color Attenuation} & Niv. 5 ($d=8$) & 1,0000 & 0,1333 & 0,6000 & 0,0000 & 0,0222 \\
+\midrule
+\textbf{Haze} & Niv. 3 ($d=4$) & 1,0000 & 0,8222 & 0,8667 & 0,8667 & 0,9111 \\
+\textbf{Haze} & Niv. 5 ($d=8$) & 1,0000 & 0,7778 & 0,0000 & 0,0222 & 0,0000 \\
+\midrule
+\textbf{Gaussian Blur} & Niv. 3 ($\sigma=3$) & 1,0000 & 1,0000 & 0,9333 & 1,0000 & 1,0000 \\
+\textbf{Gaussian Blur} & Niv. 5 ($\sigma=5$) & 1,0000 & 1,0000 & 0,9333 & 1,0000 & 0,9111 \\
+\midrule
+\textbf{Gaussian Noise} & Niv. 3 ($\sigma=0{,}10$) & 1,0000 & 0,0222 & 0,0222 & 0,4000 & 0,1111 \\
+\textbf{Gaussian Noise} & Niv. 5 ($\sigma=0{,}20$) & 1,0000 & 0,0000 & 0,0000 & 0,0222 & 0,0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==============================================================================
+\section{Conclusion et perspectives}
+% ==============================================================================
+
+Cette étude démontre qu'un classifieur ResNet18 fine-tuné atteint une exactitude quasi parfaite ($99{,}11\,\%$) sur des images sous-marines propres, mais présente une fragilité sévère face au bruit capteur haute fréquence et aux fortes atténuations spectrales, s'effondrant vers une classe attractrice avec une confiance sur-estimée.
+
+Deux axes d'amélioration découlent directement de ces résultats : (i) l'entraînement robuste par \textbf{augmentation de données} durant l'entraînement et (ii) l'intégration d'un module de \textbf{restauration d'image sous-marine} (\textit{underwater image enhancement}) en amont du classifieur.
+
+
+\end{document}

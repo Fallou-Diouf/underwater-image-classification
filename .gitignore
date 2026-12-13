@@ -1,0 +1,34 @@
+# Données brutes et extraites (trop lourdes et soumises à licence)
+data/raw/
+data/extracted/
+data/processed/
+
+# Poids des modèles
+*.pth
+*.pt
+
+
+logoparis.png
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.csv
+*.tar
+
+models
+
+# Environnements et cache Python
+__pycache__/
+*.py[cod]
+.venv_underwater/
+venv/
+.DS_Store
+.ipynb_checkpoints/
+
+
+Lecture.pdf
+
