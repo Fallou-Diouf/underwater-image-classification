@@ -71,7 +71,7 @@
     % --- Contexte académique ---
     {\large \textsc{Université Paris Cité}} \\[0.2cm]
     {\normalsize Master 2 Informatique --- Parcours Vision et Intelligence Machine (VMI)} \\[0.2cm]
-    {\small Unité d'Enseignement : \textbf{Méthodologie et Imageries Thématiques (IFLCE075)}} \\[0.8cm]
+    {\small Unité d'Enseignement : \textbf{Méthodologie et Imageries Thématiques (IFLCE075)}} \\[2.8cm]
 
     {\Large \textbf{RAPPORT DE TRAVAUX PRATIQUES}} \\[0.6cm]
 
@@ -192,22 +192,22 @@ Trois observations méthodologiques majeures ressortent de cette exploration :
 \end{figure}
 
 % ==============================================================================
-\section{Méthodologie expérimentale et prévention du Data Leakage}
+\section{Méthodologie et préparation des données}
 % ==============================================================================
 
-\subsection{Partitionnement stratifié par groupes (\texttt{StratifiedGroupKFold})}
-Dans notre sous-ensemble équilibré de $1\,500$ images, l'analyse des métadonnées révèle $1\,175$ identifiants \texttt{track\_id} uniques, dont \textbf{$196$ trajectoires apparaissent plusieurs fois}. Un découpage aléatoire naïf par image placerait des frames quasi identiques d'un même poisson dans les ensembles d'entraînement et de test, provoquant une fuite de données (\textit{data leakage}).
+\subsection{Découpage sans fuite de données (\texttt{StratifiedGroupKFold})}
+Parmi les $1\,500$ images sélectionnées, l'analyse des noms de fichiers montre qu'il y a $1\,175$ séquences vidéo (\texttt{track\_id}) différentes, dont \textbf{$196$ apparaissent plusieurs fois}. Un découpage aléatoire classique par image risquerait de mettre des images quasi identiques d'un même poisson à la fois dans l'entraînement et dans le test, ce qui fausserait l'évaluation (\textit{data leakage}).
 
-Nous adoptons une partition en \textbf{$70\,\%$ Train / $15\,\%$ Validation / $15\,\%$ Test} réalisée en deux étapes via \texttt{StratifiedGroupKFold} avec regroupement strict sur \texttt{track\_id}. Nous vérifions formellement que :
+Nous avons donc découpé le dataset en \textbf{$70\,\%$ Train / $15\,\%$ Validation / $15\,\%$ Test} à l'aide de \texttt{StratifiedGroupKFold} en regroupant les images par \texttt{track\_id}. Nous avons vérifié qu'aucune séquence vidéo n'est partagée entre deux ensembles :
 \[
 \mathcal{T}_{\text{train}} \cap \mathcal{T}_{\text{val}} = \emptyset, \quad
 \mathcal{T}_{\text{train}} \cap \mathcal{T}_{\text{test}} = \emptyset, \quad
 \mathcal{T}_{\text{val}} \cap \mathcal{T}_{\text{test}} = \emptyset.
 \]
-Chaque classe comporte exactement \textbf{$210$ images en Train, $45$ en Validation et $45$ en Test} ($1\,050 / 225 / 225$ images au total).
+Chaque espèce contient ainsi exactement \textbf{$210$ images en Train, $45$ en Validation et $45$ en Test} ($1\,050 / 225 / 225$ images au total).
 
-\subsection{Prétraitement et séparation de l'espace physique \texorpdfstring{$[0, 1]$}{[0, 1]}}
-Toutes les images sont redimensionnées en $224 \times 224\text{ px}$ par interpolation bilinéaire et converties en tenseurs flottants dans $[0, 1]$. Sur l'ensemble d'entraînement uniquement, un retournement horizontal aléatoire (\texttt{RandomHorizontalFlip}, $p=0{,}5$) est appliqué. Aucune augmentation photométrique (\textit{ColorJitter}) n'est utilisée afin de ne pas biaiser la sensibilité chromatique intrinsèque du classifieur. Enfin, la normalisation ImageNet ($\mu = (0{,}485, 0{,}456, 0{,}406)$, $\sigma = (0{,}229, 0{,}224, 0{,}225)$) est appliquée \textit{après} l'éventuelle injection des dégradations physiques.
+\subsection{Prétraitement et normalisation dans \texorpdfstring{$[0, 1]$}{[0, 1]}}
+Toutes les images sont redimensionnées en $224 \times 224\text{ px}$ et converties en tenseurs avec des valeurs comprises dans $[0, 1]$. Pendant l'entraînement uniquement, nous appliquons un retournement horizontal aléatoire (\texttt{RandomHorizontalFlip}, $p=0{,}5$). Nous n'utilisons pas de modification aléatoire des couleurs (\textit{ColorJitter}) afin de ne pas fausser l'étude de la sensibilité aux couleurs au moment du test. Enfin, la normalisation ImageNet ($\mu = (0{,}485, 0{,}456, 0{,}406)$, $\sigma = (0{,}229, 0{,}224, 0{,}225)$) est appliquée \textit{après} les dégradations sous-marines, car leurs formules sont définies sur des pixels dans $[0, 1]$.
 
 % ==============================================================================
 \section{Architecture ResNet18 et entraînement du modèle baseline}
